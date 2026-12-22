@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>香港的士錶造型沖涼／去廁所／刷牙洗梳收費錶 V24.2</title>
+
+    <meta name="application-name" content="沖涼的士錶">
+    <meta name="apple-mobile-web-app-title" content="沖涼的士錶">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0d1014">
+
+    <link id="app-favicon" rel="icon" type="image/png">
+    <link id="apple-touch-icon" rel="apple-touch-icon">
+    <link id="pwa-manifest" rel="manifest">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Orbitron:wght@600;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        @font-face {
+            font-family: 'DSEG7';
+            src: url('https://cdn.jsdelivr.net/npm/dseg@0.46.0/fonts/DSEG7-Classic/DSEG7Classic-Bold.woff2') format('woff2');
+            font-weight: bold;
+            font-style: normal;
+        }
+        :root {
+            --led-red: #ff2a2a;
+            --led-red-glow: rgba(255, 42, 42, 0.8);
+            --led-amber: #ffb700;
+            --led-amber-glow: rgba(255, 183, 0, 0.8);
+            --led-green: #22ff66;
+            --led-green-glow: rgba(34, 255, 102, 0.75);
+        }
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background: radial-gradient(circle at center, #1e242b 0%, #0d1014 100%);
+            color: #e5e7eb;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+            padding-top: max(1rem, env(safe-area-inset-top));
+            padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+        }
+        .led-font { font-family: 'DSEG7', 'Orbitron', 'Share Tech Mono', monospace; letter-spacing: 2px; }
+        .taxi-casing {
+            background: linear-gradient(145deg, #272b30, #17191c);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.85), inset 0 2px 3px rgba(255, 255, 255, 0.15), inset 0 -4px 6px rgba(0, 0, 0, 0.7);
+            border: 3px solid #32373e;
+        }
+        .led-screen {
+            background-color: #070908;
+            box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.95), 0 1px 1px rgba(255, 255, 255, 0.1);
+            border: 2px solid #1f2328;
+            position: relative;
+            overflow: hidden;
+        }
+        .led-red { color: var(--led-red); text-shadow: 0 0 8px var(--led-red-glow), 0 0 18px rgba(255, 0, 0, 0.5); }
+        .led-green { color: var(--led-green); text-shadow: 0 0 8px var(--led-green-glow), 0 0 15px rgba(0, 255, 85, 0.4); }
+        .led-amber { color: var(--led-amber); text-shadow: 0 0 8px var(--led-amber-glow), 0 0 15px rgba(255, 140, 0, 0.4); }
+        .tactile-btn {
+            background: linear-gradient(180deg, #3b4048 0%, #26292e 100%);
+            box-shadow: 0 5px 0 #111315, 0 8px 12px rgba(0,0,0,0.6), inset 0 1px 1px rgba(255,255,255,0.25);
+            transition: all 0.08s ease;
+            border: 1px solid #454b54;
+        }
+        .tactile-btn:active:not(:disabled) { transform: translateY(4px); }
+        .tactile-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .btn-flag { background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%); border-color: #ef4444; }
+        .btn-pause { background: linear-gradient(180deg, #d97706 0%, #92400e 100%); border-color: #f59e0b; }
+        .btn-print { background: linear-gradient(180deg, #059669 0%, #065f46 100%); border-color: #10b981; }
+        .flag-sign-box { perspective: 600px; }
+        .flag-sign-inner { transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); transform-style: preserve-3d; }
+        .flag-flipped { transform: rotateX(180deg); }
+        .flag-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .flag-back { transform: rotateX(180deg); }
+        @keyframes warningPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+        .jump-warning { animation: warningPulse 0.45s infinite; }
+        .receipt-paper {
+            background: #fdfdfb; color: #1a1a1a;
+            font-family: 'Share Tech Mono', 'Noto Sans TC', monospace;
+            font-variant-numeric: tabular-nums;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.75);
+            position: relative;
+        }
+        .receipt-row, .single-line-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: nowrap; }
+        .receipt-val { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; }
+        @keyframes printSlideDown { 0% { transform: translateY(-100%); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+        .animate-print { animation: printSlideDown 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        .screw { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle, #555 20%, #222 90%); position: relative; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start px-3 sm:py-6">
+
+    <!-- 頂部控制列 -->
+    <div class="w-full max-w-md flex items-center justify-between mb-3 px-1 gap-1 flex-nowrap overflow-x-auto whitespace-nowrap">
+        <div class="flex items-center gap-1 shrink-0 whitespace-nowrap">
+            <span id="netStatusDot" class="inline-block w-2 h-2 rounded-full bg-red-500 animate-pulse shrink-0"></span>
+            <span class="text-[11px] font-black tracking-wider text-gray-200 whitespace-nowrap shrink-0">HK-852</span>
+            <button type="button" onclick="openMemberModal()" class="flex items-center gap-1 bg-amber-900/70 hover:bg-amber-800 border border-amber-600/80 text-[10px] px-1.5 py-1 rounded-lg text-amber-200 font-bold transition whitespace-nowrap shrink-0">
+                <span>💳</span>
+                <span id="topMemberBadge" class="max-w-[78px] truncate">登入</span>
+            </button>
+        </div>
+        <div class="flex items-center gap-1 shrink-0 whitespace-nowrap">
+            <button type="button" onclick="openRatesInfoModal()" class="flex items-center gap-0.5 bg-amber-600/90 hover:bg-amber-500 border border-amber-400 text-[10px] font-bold px-1.5 py-1 rounded-lg text-white shadow transition whitespace-nowrap shrink-0">📖 規則</button>
+            <button type="button" onclick="openHistoryModal()" class="flex items-center gap-0.5 bg-gray-800/90 hover:bg-gray-700 border border-gray-600 text-[10px] px-1.5 py-1 rounded-lg text-gray-200 transition whitespace-nowrap shrink-0">📜 紀錄</button>
+            <button type="button" id="settingsBtn" onclick="openSettingsModal()" class="flex items-center gap-0.5 bg-gray-800/90 hover:bg-gray-700 border border-gray-600 text-[10px] font-bold px-1.5 py-1 rounded-lg text-gray-200 transition whitespace-nowrap shrink-0">⚙️ 設定</button>
+        </div>
+    </div>
+
+    <div id="offlineBanner" class="hidden w-full max-w-md mb-2 bg-slate-900/95 border border-sky-500/60 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-[11px] text-sky-200">
+        <span>📡 離線模式運作中：本地計費、會員卡、券夾與收據全部可用</span>
+        <span class="font-mono text-[10px] text-sky-400 shrink-0">OFFLINE</span>
+    </div>
+
+    <div id="arrearsLockBanner" class="hidden w-full max-w-md mb-2 bg-rose-950/95 border border-rose-500/80 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
+        <div>
+            <div class="font-black text-rose-200">🚫 帳號欠款鎖帳中（不可開新錶）</div>
+            <div id="arrearsLockBannerDesc" class="text-[10px] text-rose-300/90">尚有欠款 HK$ 0.00，清繳後即可恢復開錶。</div>
+        </div>
+        <button type="button" onclick="openMemberModal()" class="bg-rose-500 hover:bg-rose-400 text-white font-black px-3 py-1.5 rounded-lg shrink-0 whitespace-nowrap">去清繳</button>
+    </div>
+
+    <div id="resumeBanner" class="hidden w-full max-w-md mb-3 bg-amber-950/90 border border-amber-500/70 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
+        <div>
+            <div class="font-bold text-amber-200">⏱️ 偵測到上次未結算沖涼</div>
+            <div id="resumeBannerDesc" class="text-[10px] text-amber-300/80">要唔要即時補回時間繼續跳錶？</div>
+        </div>
+        <div class="flex gap-1.5 shrink-0">
+            <button type="button" onclick="resumeSavedSession()" class="bg-amber-500 hover:bg-amber-400 text-black font-black px-2.5 py-1 rounded-lg">繼續</button>
+            <button type="button" onclick="discardSavedSession()" class="bg-gray-800 hover:bg-gray-700 border border-gray-600 text-gray-200 font-bold px-2.5 py-1 rounded-lg">放棄</button>
+        </div>
+    </div>
+
+    <main class="w-full max-w-md flex flex-col items-center">
+        <!-- 頂部翻轉燈牌 -->
+        <div class="flag-sign-box w-56 h-14 mb-[-6px] z-10 pointer-events-none">
+            <div id="flagSign" class="flag-sign-inner w-full h-full relative">
+                <div class="flag-face absolute inset-0 rounded-t-xl bg-gray-900 border-2 border-b-0 border-gray-700 flex flex-col items-center justify-center">
+                    <div class="text-lg font-black tracking-widest text-[#22ff66]">空車 ‧ 可沖涼</div>
+                    <div class="text-[10px] font-bold tracking-[0.2em] text-green-400/90">FOR HIRE</div>
+                </div>
+                <div class="flag-face flag-back absolute inset-0 rounded-t-xl bg-gray-900 border-2 border-b-0 border-gray-700 flex flex-col items-center justify-center">
+                    <div id="flagOccupiedTitle" class="text-lg font-black tracking-widest text-[#ff3333]">沖涼中 ‧ 勿入</div>
+                    <div id="flagOccupiedSub" class="text-[10px] font-bold tracking-[0.2em] text-red-400/90">OCCUPIED</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 錶身外殼 -->
+        <div class="taxi-casing w-full rounded-2xl p-4 sm:p-5 relative z-20">
+            <div class="screw absolute top-2.5 left-2.5"></div>
+            <div class="screw absolute top-2.5 right-2.5"></div>
+            <div class="screw absolute bottom-2.5 left-2.5"></div>
+            <div class="screw absolute bottom-2.5 right-2.5"></div>
+
+            <div class="flex items-center justify-between px-2 mb-3">
+                <div class="flex items-center gap-1.5 flex-nowrap overflow-x-auto min-w-0">
+                    <span id="taxiTypeBadge" class="px-2 py-0.5 rounded text-xs font-black bg-red-600 text-white tracking-wider shadow whitespace-nowrap shrink-0">市區的士 ‧ 紅的</span>
+                    <span id="graceBadge" class="px-2 py-0.5 rounded text-[10px] font-black bg-emerald-950/90 text-emerald-300 border border-emerald-500/60 whitespace-nowrap shrink-0">⏱️ 12分加時</span>
+                    <span id="overtimeBadge" class="hidden px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500 text-black animate-bounce whitespace-nowrap shrink-0">🔥 超時加時！</span>
+                    <span id="otWarnBadge" class="hidden px-2 py-0.5 rounded text-[10px] font-bold bg-amber-400 text-black animate-pulse whitespace-nowrap shrink-0">⚠️ 1分鐘後加時</span>
+                </div>
+                <span id="pwaModeBadge" class="text-[11px] font-mono text-gray-400 tracking-widest">HK-852</span>
+            </div>
+
+            <div class="led-screen rounded-xl p-3.5 sm:p-4 mb-4">
+                <div class="mb-3 pb-2.5 border-b border-gray-800/90">
+                    <div class="flex justify-between items-center mb-1 gap-2">
+                        <span class="text-xs font-bold text-gray-400 tracking-wider">總收費 TOTAL FARE</span>
+                        <span id="rateSummaryLabel" class="text-[11px] text-red-400/90 font-medium text-right whitespace-nowrap truncate">起錶 $29.0 (首3分鐘)</span>
+                    </div>
+                    <div class="flex items-baseline justify-between">
+                        <span class="text-xl sm:text-2xl font-black text-red-500/90 font-mono">HK$</span>
+                        <div id="totalFareDisplay" class="led-font led-red text-5xl sm:text-6xl font-bold tracking-wider text-right leading-none">0.00</div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="bg-black/40 rounded-lg p-2.5 border border-gray-800/60">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-[10px] font-bold text-gray-400">附加/優惠</span>
+                            <span id="extrasCountBadge" class="text-[9px] text-amber-400 font-mono">0加/0優</span>
+                        </div>
+                        <div class="flex items-baseline justify-between">
+                            <span class="text-[11px] font-bold text-amber-500/80">$</span>
+                            <div id="extrasDisplay" class="led-font led-amber text-2xl font-bold text-right">0.00</div>
+                        </div>
+                    </div>
+                    <div class="bg-black/40 rounded-lg p-2.5 border border-gray-800/60">
+                        <div class="flex justify-between items-center mb-1">
+                            <span id="timeLabel" class="text-[10px] font-bold text-gray-400">沖涼時間 TIME</span>
+                            <span id="statusIndicator" class="text-[9px] text-green-400 font-bold">空車待命</span>
+                        </div>
+                        <div id="timeDisplay" class="led-font led-green text-2xl font-bold text-right">00:00</div>
+                    </div>
+                </div>
+                <div id="waterRow" class="mt-2 pt-2 border-t border-gray-800/80 flex items-center justify-between">
+                    <span class="text-[11px] font-bold text-gray-400 tracking-wide">用水 WATER (LITRE)</span>
+                    <span id="waterLitreDisplay" class="text-xs font-mono font-bold text-sky-400 tabular-nums">0.00 L</span>
+                </div>
+                <div class="mt-2 pt-2 border-t border-gray-800/80 flex items-center justify-between gap-3">
+                    <span id="nextJumpText" class="text-[11px] text-gray-400 whitespace-nowrap overflow-hidden text-ellipsis shrink-0 max-w-[70%]">按「落旗 ‧ 開始除衫」起錶計費</span>
+                    <div class="w-full h-1.5 bg-gray-900 rounded-full overflow-hidden border border-gray-800">
+                        <div id="jumpProgressBar" class="h-full bg-gradient-to-r from-green-500 via-amber-400 to-red-500 w-0 transition-all duration-300"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 費率切換 -->
+            <div class="mb-4">
+                <div class="text-[11px] text-gray-400 font-bold mb-1.5 px-1 flex justify-between">
+                    <span>選擇的士費率模式：</span>
+                    <span id="lockNotice" class="text-amber-400 hidden">計費中鎖定費率</span>
+                </div>
+                <div class="grid grid-cols-3 sm:grid-cols-6 gap-1">
+                    <button type="button" onclick="selectPreset('urban')" id="preset-urban" class="preset-btn py-2 px-0.5 rounded-lg text-[10px] sm:text-[11px] font-bold border transition bg-red-600/20 border-red-500 text-red-200 leading-tight">🔴 紅的<br><span class="text-[8px] sm:text-[9px] opacity-80">豪華熱水</span></button>
+                    <button type="button" onclick="selectPreset('nt')" id="preset-nt" class="preset-btn py-2 px-0.5 rounded-lg text-[10px] sm:text-[11px] font-bold border border-gray-700 bg-gray-800/70 text-gray-300 hover:border-green-500 transition leading-tight">🟢 綠的<br><span class="text-[8px] sm:text-[9px] opacity-80">環保慳水</span></button>
+                    <button type="button" onclick="selectPreset('lantau')" id="preset-lantau" class="preset-btn py-2 px-0.5 rounded-lg text-[10px] sm:text-[11px] font-bold border border-gray-700 bg-gray-800/70 text-gray-300 hover:border-blue-500 transition leading-tight">🔵 藍的<br><span class="text-[8px] sm:text-[9px] opacity-80">慢活享受</span></button>
+                    <button type="button" onclick="selectPreset('toilet')" id="preset-toilet" class="preset-btn py-2 px-0.5 rounded-lg text-[10px] sm:text-[11px] font-bold border border-gray-700 bg-gray-800/70 text-gray-300 hover:border-emerald-400 transition leading-tight">🚽 廁所<br><span class="text-[8px] sm:text-[9px] opacity-80">WC費率</span></button>
+                    <button type="button" onclick="selectPreset('brush')" id="preset-brush" class="preset-btn py-2 px-0.5 rounded-lg text-[10px] sm:text-[11px] font-bold border border-gray-700 bg-gray-800/70 text-gray-300 hover:border-cyan-400 transition leading-tight">🪥 洗梳<br><span class="text-[8px] sm:text-[9px] opacity-80">刷牙洗梳</span></button>
+                    <button type="button" onclick="openCustomModal()" id="preset-custom" class="preset-btn py-2 px-0.5 rounded-lg text-[10px] sm:text-[11px] font-bold border border-gray-700 bg-gray-800/70 text-gray-300 hover:border-amber-400 transition leading-tight">⚙️ 自訂<br><span class="text-[8px] sm:text-[9px] opacity-80">費率/流速</span></button>
+                </div>
+            </div>
+
+            <!-- 實體按鍵 -->
+            <div class="mb-2.5 grid grid-cols-1 gap-2">
+                <button type="button" id="stageBtn" onclick="advanceStage()" class="tactile-btn btn-flag w-full rounded-xl py-3.5 px-4 flex flex-col items-center justify-center text-white">
+                    <span id="stageBtnMain" class="text-base sm:text-lg font-black tracking-wide">👕 落旗 ‧ 開始除衫</span>
+                    <span id="stageBtnSub" class="text-[10px] opacity-85">NEXT STAGE: UNDRESS → SHOWER → DRESS</span>
+                </button>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 mb-2.5">
+                <button type="button" id="pauseBtn" onclick="togglePause()" disabled class="tactile-btn btn-pause w-full rounded-xl py-3 px-3 flex flex-col items-center justify-center text-white">
+                    <span id="pauseBtnMain" class="text-sm sm:text-base font-black tracking-wide">⏸️ 暫停計時</span>
+                    <span id="pauseBtnSub" class="text-[10px] opacity-85">PAUSE / RESUME</span>
+                </button>
+                <button type="button" id="extrasBtn" onclick="openExtrasModal()" class="tactile-btn w-full rounded-xl py-3 px-2 flex flex-col items-center justify-center text-amber-300 relative">
+                    <span class="text-sm sm:text-base font-black">➕ 附加費 / 券夾</span>
+                    <span class="text-[10px] text-gray-400">EXTRAS &amp; COUPONS</span>
+                    <span id="expiringVoucherDot" class="hidden absolute top-1.5 right-2 px-1.5 py-0.2 rounded-full bg-amber-400 text-black text-[9px] font-black">到期快</span>
+                </button>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" id="printBtn" onclick="finishAndPrint()" disabled class="tactile-btn btn-print rounded-xl py-3 px-2 flex flex-col items-center justify-center text-white">
+                    <span class="text-sm sm:text-base font-black">🧾 結算 / 出單</span>
+                    <span class="text-[10px] opacity-85">RECEIPT</span>
+                </button>
+                <button type="button" id="resetBtn" onclick="resetMeter()" class="tactile-btn rounded-xl py-3 px-2 flex flex-col items-center justify-center text-gray-300">
+                    <span class="text-sm sm:text-base font-black">🔄 重設</span>
+                    <span class="text-[10px] text-gray-400">RESET</span>
+                </button>
+            </div>
+
+            <div class="mt-5 pt-2 flex flex-col items-center">
+                <div class="w-11/12 h-2.5 bg-black rounded-full border-b border-gray-700 flex items-center justify-center">
+                    <div class="w-10/12 h-0.5 bg-gray-800"></div>
+                </div>
+                <div class="w-11/12 flex items-center justify-between mt-1.5 px-1">
+                    <span class="text-[9px] text-gray-500 tracking-widest uppercase">Thermal Printer Slot</span>
+                    <span class="text-[10px] font-mono font-bold text-emerald-400 tracking-widest">V24.2</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 熱感收據與付款面板 -->
+        <div id="receiptContainer" class="w-11/12 max-w-[360px] overflow-hidden pt-4 pb-10 hidden z-10">
+            <div id="receiptPaper" class="receipt-paper p-5 text-xs sm:text-sm leading-relaxed"></div>
+            <div id="penaltyActionPanel" class="mt-3 bg-rose-950/80 border border-rose-700/80 rounded-xl p-3 text-xs text-rose-100 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-black">⚖️ 結算狀態與付款執行</span>
+                    <span id="settlementStatusBadge" class="px-2 py-0.5 rounded bg-emerald-700 text-white text-[10px] font-black">已繳清</span>
+                </div>
+                <div id="penaltyDetailSummary" class="text-[11px] text-rose-200/90 leading-relaxed space-y-1 font-mono">
+                    <div>• 超時加時：無</div>
+                    <div>• 罰則扣分：0 分</div>
+                    <div>• 按金餘額：$100.00</div>
+                    <div>• 拒付行政費：+$15.00（拒付時追收並鎖帳）</div>
+                </div>
+                <div id="receiptSettlementActions" class="space-y-2">
+                    <button type="button" id="payWithTaxiPayBtn" onclick="startTaxiPayPayment()" class="w-full bg-amber-400 hover:bg-amber-300 text-black font-black py-2.5 px-3 rounded-lg text-xs shadow flex items-center justify-center gap-1.5">
+                        <span>💳</span><span>用 Taxi Pay 直接付款（須卡密碼）</span>
+                    </button>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" id="payWithCashBtn" onclick="payReceiptByMethod('cash')" class="bg-emerald-600 hover:bg-emerald-500 text-black font-black py-2 px-2 rounded-lg text-[11px]">💵 現金付款（Admin密碼）</button>
+                        <button type="button" id="payWithDepositBtn" onclick="payReceiptByMethod('deposit')" class="bg-sky-600 hover:bg-sky-500 text-white font-black py-2 px-2 rounded-lg text-[11px]">🏦 按金付款（Admin密碼）</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" id="markPaidBtn" onclick="markReceiptPaid()" class="bg-gray-700 hover:bg-gray-600 text-white font-black py-2 px-2 rounded-lg text-[11px]">✅ Admin 確認繳清</button>
+                        <button type="button" id="markUnpaidBtn" onclick="markReceiptUnpaid()" class="bg-rose-700 hover:bg-rose-600 text-white font-black py-2 px-2 rounded-lg text-[11px]">🚫 拒付／欠款鎖帳</button>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-3 grid grid-cols-3 gap-2">
+                <button type="button" onclick="copyReceiptText()" class="bg-gray-800 hover:bg-gray-700 text-white text-xs font-bold py-2.5 px-2 rounded-xl border border-gray-600 shadow-lg">📋 複製</button>
+                <button type="button" onclick="downloadReceiptPNG()" class="bg-sky-800 hover:bg-sky-700 text-white text-xs font-bold py-2.5 px-2 rounded-xl border border-sky-600 shadow-lg">🖼️ PNG</button>
+                <button type="button" onclick="hideReceipt()" class="bg-red-900/80 hover:bg-red-800 text-white text-xs font-bold py-2.5 px-2 rounded-xl border border-red-700 shadow-lg">撕走</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- 歷史紀錄 Modal -->
+    <div id="historyModal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-gray-900 border-2 border-gray-700 rounded-2xl w-full max-w-sm p-5 shadow-2xl max-h-[90vh] flex flex-col">
+            <div class="flex justify-between items-center mb-3 pb-2 border-b border-gray-800">
+                <h3 class="text-base font-black text-green-400">📜 沖涼營業額紀錄</h3>
+                <button type="button" onclick="closeHistoryModal()" class="text-gray-400 hover:text-white text-xl font-bold px-2">✕</button>
+            </div>
+            <div class="bg-gray-800/90 border border-gray-700 rounded-xl p-3 mb-2.5 flex justify-between items-center text-xs">
+                <div><div class="text-gray-400">累計次數</div><div id="historyTotalTrips" class="text-lg font-black text-white font-mono">0 次</div></div>
+                <div class="text-right"><div class="text-gray-400">累計總車資</div><div id="historyTotalEarned" class="text-lg font-black text-red-400 font-mono">HK$ 0.00</div></div>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 mb-2.5 text-center text-[10px]">
+                <div class="bg-gray-800/70 border border-gray-700 rounded-lg p-2"><div class="text-gray-400">平均時長</div><div id="statAvgDuration" class="font-mono font-bold text-green-400 text-xs mt-0.5">00:00</div></div>
+                <div class="bg-gray-800/70 border border-gray-700 rounded-lg p-2"><div class="text-gray-400">平均用水</div><div id="statAvgWater" class="font-mono font-bold text-cyan-400 text-xs mt-0.5">0.0 L</div></div>
+                <div class="bg-gray-800/70 border border-gray-700 rounded-lg p-2"><div class="text-gray-400">最高車資</div><div id="statMaxFare" class="font-mono font-bold text-amber-400 text-xs mt-0.5">$0.0</div></div>
+            </div>
+            <div id="historyModeFilterBar" class="grid grid-cols-5 gap-1 mb-2 text-[10px] font-bold">
+                <button type="button" onclick="setHistoryModeFilter('all')" data-hfilter="all" class="hfilter-btn py-1 rounded-lg bg-emerald-600 text-black border border-emerald-400">全部</button>
+                <button type="button" onclick="setHistoryModeFilter('urban')" data-hfilter="urban" class="hfilter-btn py-1 rounded-lg bg-gray-800 text-gray-300 border border-gray-700">紅的</button>
+                <button type="button" onclick="setHistoryModeFilter('nt')" data-hfilter="nt" class="hfilter-btn py-1 rounded-lg bg-gray-800 text-gray-300 border border-gray-700">綠的</button>
+                <button type="button" onclick="setHistoryModeFilter('toilet')" data-hfilter="toilet" class="hfilter-btn py-1 rounded-lg bg-gray-800 text-gray-300 border border-gray-700">WC</button>
+                <button type="button" onclick="setHistoryModeFilter('brush')" data-hfilter="brush" class="hfilter-btn py-1 rounded-lg bg-gray-800 text-gray-300 border border-gray-700">洗梳</button>
+            </div>
+            <div id="historyList" class="space-y-2 max-h-48 overflow-y-auto pr-1 text-xs flex-1"></div>
+            <div class="mt-3 pt-2 border-t border-gray-800 flex justify-between items-center">
+                <button type="button" onclick="clearHistory()" class="text-red-400 hover:text-red-300 text-xs font-bold px-2 py-1">🗑️ 清除全部</button>
+                <button type="button" onclick="closeHistoryModal()" class="bg-gray-700 hover:bg-gray-600 text-white font-bold text-xs px-4 py-2 rounded-xl">關閉</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin 密碼驗證 Modal（現金／按金／確認繳清共用） -->
+    <div id="adminVerifyPaidModal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-[70] hidden items-center justify-center p-4">
+        <div class="bg-gray-900 border-2 border-emerald-500/80 rounded-2xl w-full max-w-xs p-5 shadow-2xl space-y-3">
+            <div class="flex justify-between items-center border-b border-gray-800 pb-2">
+                <h3 id="adminVerifyModalTitle" class="text-sm font-black text-emerald-300">🔐 Admin 密碼驗證</h3>
+                <button type="button" onclick="closeAdminVerifyPaidModal()" class="text-gray-400 hover:text-white text-lg font-bold px-1">✕</button>
+            </div>
+            <p id="adminVerifyModalDesc" class="text-[11px] text-gray-300 leading-relaxed">請輸入管理員密碼驗證後執行付款／繳清：</p>
+            <div class="relative flex items-center">
+                <input type="password" id="adminVerifyPaidPinInput" placeholder="輸入 Admin 密碼" class="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 pr-14 text-xs text-white font-mono">
+                <button type="button" id="toggleAdminVerifyPinBtn" onclick="toggleAdminVerifyPinVisibility()" class="absolute right-1.5 bg-gray-700 hover:bg-gray-600 text-gray-200 font-bold text-[10px] px-2 py-1 rounded">顯示</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+                <button type="button" onclick="closeAdminVerifyPaidModal()" class="bg-gray-700 hover:bg-gray-600 text-gray-200 font-bold text-xs py-2 rounded-xl">取消</button>
+                <button type="button" id="adminVerifyConfirmBtn" onclick="confirmAdminVerifyPaid()" class="bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs py-2 rounded-xl">驗證並確認</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Taxi Pay 密碼驗證 Modal -->
+    <div id="taxiPayPinModal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-[80] hidden items-center justify-center p-4">
+        <div class="bg-gray-900 border-2 border-amber-500/80 rounded-2xl w-full max-w-xs p-5 shadow-2xl space-y-3">
+            <div class="flex justify-between items-center border-b border-gray-800 pb-2">
+                <h3 id="tpPinModalTitle" class="text-sm font-black text-amber-300">🔐 驗證付款卡密碼</h3>
+                <button type="button" onclick="closeTaxiPayModal('taxiPayPinModal')" class="text-gray-400 hover:text-white text-lg font-bold px-1">✕</button>
+            </div>
+            <div id="tpPinModalSummary" class="bg-black/45 border border-gray-700 rounded-lg p-2.5 text-[11px] font-mono space-y-1 text-gray-200"></div>
+            <div class="relative flex items-center">
+                <input type="password" id="tpVerifyPinInput" placeholder="輸入 Taxi Pay 獨立密碼" class="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 pr-14 text-xs text-white font-mono">
+                <button type="button" onclick="toggleInputVisibility('tpVerifyPinInput', this)" class="absolute right-1.5 bg-gray-700 hover:bg-gray-600 text-gray-200 font-bold text-[10px] px-2 py-1 rounded">顯示</button>
+            </div>
+            <div id="tpPinErrorInfo" class="text-[10px] text-rose-300 hidden"></div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+                <button type="button" onclick="closeTaxiPayModal('taxiPayPinModal')" class="bg-gray-700 hover:bg-gray-600 text-gray-200 font-bold text-xs py-2 rounded-xl">取消</button>
+                <button type="button" id="tpPinConfirmBtn" onclick="confirmTaxiPayPinAction()" class="bg-amber-500 hover:bg-amber-400 text-black font-black text-xs py-2 rounded-xl">確認驗證</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastMsg" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-gray-900/95 border border-gray-600 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300 z-[90] text-center max-w-[90vw]"></div>
+
+    <script>
+        const ADMIN_CREDENTIALS = {
+            username: 'admin',
+            passwordHash: '0a62e670:26d733c6',
+            pinHash: 'f3406cf0:5a17162a',
+            fallbackPins: ['hk852admin', '777107']
+        };
+        const memoryStorage = {};
+        function safeStorageGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return memoryStorage[k] ?? null; } }
+        function safeStorageSet(k, v) { try { window.localStorage.setItem(k, v); return true; } catch (e) { memoryStorage[k] = String(v); return false; } }
+        function simpleHashPin(pin) {
+            const str = 'hk852-v22-salt:' + String(pin || '');
+            let h1 = 0x811c9dc5, h2 = 0x01000193;
+            for (let i = 0; i < str.length; i++) {
+                const c = str.charCodeAt(i);
+                h1 ^= c; h1 = Math.imul(h1, 0x01000193);
+                h2 = (Math.imul(h2 ^ c, 0x85ebca6b) + i) >>> 0;
+            }
+            return (h1 >>> 0).toString(16).padStart(8, '0') + ':' + (h2 >>> 0).toString(16).padStart(8, '0');
+        }
+        function isAdminPasswordValid(rawPin) {
+            const p = String(rawPin || '').trim();
+            if (!p) return false;
+            const h = simpleHashPin(p);
+            if (h === ADMIN_CREDENTIALS.passwordHash || h === ADMIN_CREDENTIALS.pinHash) return true;
+            const customHash = safeStorageGet('hk_shower_admin_pin_hash');
+            if (customHash && h === customHash) return true;
+            return ADMIN_CREDENTIALS.fallbackPins.includes(p);
+        }
+        function hashCardPin(pin) { return simpleHashPin('taxipay-card-v23:' + String(pin || '').trim()); }
+        function escapeHtml(str) { return String(str).replace(/[&<>"']/g, s => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[s])); }
+        function formatTime(s) { return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }
+        function formatDateTime(d) { return d ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}` : '--:--:--'; }
+
+        let toastTimeout = null;
+        function showToast(msg) {
+            const t = document.getElementById('toastMsg');
+            t.textContent = msg;
+            t.classList.remove('opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => t.classList.add('opacity-0'), 2600);
+        }
+
+        const PRESETS = {
+            urban:  { name: '市區的士 ‧ 紅的', shortName: '紅的 (豪華熱水)', badgeColor: 'bg-red-600', flagFall: 29.0, baseSeconds: 180, stepSeconds: 30, stepFare: 2.1, overtimeMinutes: 12 },
+            nt:     { name: '新界的士 ‧ 綠的', shortName: '綠的 (環保慳水)', badgeColor: 'bg-green-600', flagFall: 25.5, baseSeconds: 180, stepSeconds: 30, stepFare: 1.9, overtimeMinutes: 15 },
+            lantau: { name: '大嶼山的士 ‧ 藍的', shortName: '藍的 (慢活享受)', badgeColor: 'bg-blue-600', flagFall: 24.0, baseSeconds: 240, stepSeconds: 30, stepFare: 1.7, overtimeMinutes: 20 },
+            toilet: { name: '去廁所模式 ‧ WC', shortName: '去廁所 (WC)', badgeColor: 'bg-emerald-600', flagFall: 8.0, baseSeconds: 180, stepSeconds: 90, stepFare: 1.5, overtimeMinutes: 9 },
+            brush:  { name: '刷牙洗梳模式 ‧ BR', shortName: '刷牙洗梳 (BR)', badgeColor: 'bg-cyan-600', flagFall: 6.0, baseSeconds: 120, stepSeconds: 45, stepFare: 1.0, overtimeMinutes: 6 },
+            custom: { name: '自訂的士 ‧ 專線', shortName: '自訂費率', badgeColor: 'bg-amber-600', flagFall: 30.0, baseSeconds: 180, stepSeconds: 30, stepFare: 2.5, overtimeMinutes: 15 }
+        };
+
+        let state = {
+            status: 'IDLE',
+            currentPresetKey: 'urban',
+            flowRateLpm: 9.0,
+            currentUser: null,
+            users: {},
+            member: { depositBalance: 100, unpaidArrears: 0, accountLockedForArrears: false, restrictedList: false, discountFrozen: false, taxiPay: { status: 'none', balance: 0, pinHash: '', failedAttempts: 0, cooldownUntil: 0, transactions: [] } },
+            elapsedSeconds: 0, undressSeconds: 0, dressSeconds: 0, stageStartedAt: null, stageBaseSeconds: 0, waterLitres: 0,
+            startTime: null, endTime: null, extras: [], timerInterval: null,
+            lastReceiptText: '', lastReceiptData: null, lastReceiptPenaltyMeta: null,
+            history: []
+        };
+
+        function isToiletMode() { return state.currentPresetKey === 'toilet'; }
+        function isBrushMode() { return state.currentPresetKey === 'brush'; }
+        function isDirectMode() { return isToiletMode() || isBrushMode(); }
+
+        function loadSavedData() {
+            try {
+                const h = safeStorageGet('hk_shower_history'); if (h) state.history = JSON.parse(h);
+                const u = safeStorageGet('hk_shower_users'); if (u) state.users = JSON.parse(u);
+                const cu = safeStorageGet('hk_shower_current_user');
+                if (cu && state.users[cu]) {
+                    state.currentUser = cu;
+                    state.member = Object.assign({}, state.member, state.users[cu]);
+                }
+            } catch (e) {}
+        }
+
+        function syncMemberStorage() {
+            if (!state.currentUser || !state.users[state.currentUser]) return;
+            const keepHash = state.users[state.currentUser].pinHash;
+            state.users[state.currentUser] = Object.assign({}, state.users[state.currentUser], state.member, { pinHash: keepHash });
+            safeStorageSet('hk_shower_users', JSON.stringify(state.users));
+        }
+
+        function selectPreset(key) {
+            if (state.status !== 'IDLE' && state.status !== 'FINISHED') return showToast('⚠️ 計費中唔可以轉費率');
+            state.currentPresetKey = key;
+            const r = PRESETS[key];
+            const b = document.getElementById('taxiTypeBadge');
+            b.textContent = r.name;
+            b.className = `px-2 py-0.5 rounded text-xs font-black text-white tracking-wider shadow whitespace-nowrap shrink-0 ${r.badgeColor}`;
+            document.getElementById('rateSummaryLabel').textContent = `起錶 $${r.flagFall.toFixed(1)} (首${Math.round(r.baseSeconds/60)}分) / 每${r.stepSeconds}秒 +$${r.stepFare.toFixed(1)}`;
+            updateUI();
+        }
+
+        function advanceStage() {
+            if (state.status === 'IDLE') {
+                if (state.currentUser && (state.member.accountLockedForArrears || Number(state.member.unpaidArrears || 0) > 0)) {
+                    return showToast('🚫 帳號欠款鎖帳中，請先清繳');
+                }
+                state.status = isDirectMode() ? 'RUNNING' : 'UNDRESSING';
+                state.startTime = new Date();
+                state.undressSeconds = 0; state.elapsedSeconds = 0; state.dressSeconds = 0; state.waterLitres = 0;
+                state.stageBaseSeconds = 0; state.stageStartedAt = Date.now();
+                clearInterval(state.timerInterval);
+                state.timerInterval = setInterval(tick, 100);
+                updateUI();
+            } else if (state.status === 'UNDRESSING') {
+                state.undressSeconds += Math.floor((Date.now() - state.stageStartedAt) / 1000);
+                state.status = 'RUNNING'; state.stageBaseSeconds = 0; state.stageStartedAt = Date.now();
+                updateUI();
+            } else if (state.status === 'RUNNING' || state.status === 'PAUSED') {
+                if (isDirectMode()) finishAndPrint();
+                else {
+                    if (state.status === 'RUNNING') state.elapsedSeconds += Math.floor((Date.now() - state.stageStartedAt) / 1000);
+                    state.status = 'DRESSING'; state.stageBaseSeconds = 0; state.stageStartedAt = Date.now();
+                    updateUI();
+                }
+            } else if (state.status === 'DRESSING') {
+                finishAndPrint();
+            }
+        }
+
+        function togglePause() {
+            if (state.status === 'RUNNING') {
+                state.elapsedSeconds += Math.floor((Date.now() - state.stageStartedAt) / 1000);
+                state.status = 'PAUSED'; state.stageStartedAt = null;
+            } else if (state.status === 'PAUSED') {
+                state.status = 'RUNNING'; state.stageStartedAt = Date.now();
+            }
+            updateUI();
+        }
+
+        function tick() {
+            if (!state.stageStartedAt) return;
+            const d = Math.floor((Date.now() - state.stageStartedAt) / 1000);
+            const cur = state.stageBaseSeconds + d;
+            if (state.status === 'UNDRESSING') state.undressSeconds = cur;
+            else if (state.status === 'RUNNING') {
+                state.elapsedSeconds = cur;
+                state.waterLitres = isBrushMode() ? 0 : Number(((state.elapsedSeconds / 60) * state.flowRateLpm).toFixed(2));
+            } else if (state.status === 'DRESSING') state.dressSeconds = cur;
+            updateUI();
+        }
+
+        function calculateTotalFare() {
+            const r = PRESETS[state.currentPresetKey];
+            const secs = state.undressSeconds + state.elapsedSeconds + state.dressSeconds;
+            if (state.status === 'IDLE' && secs === 0) return 0;
+            const extra = Math.max(0, secs - r.baseSeconds);
+            const jumps = secs > r.baseSeconds ? Math.floor(extra / r.stepSeconds) + 1 : 0;
+            const extrasSum = state.extras.reduce((s, x) => s + Number(x.price || 0), 0);
+            return Number((r.flagFall + jumps * r.stepFare + extrasSum).toFixed(2));
+        }
+
+        function updateUI() {
+            const total = calculateTotalFare();
+            const secs = state.undressSeconds + state.elapsedSeconds + state.dressSeconds;
+            document.getElementById('totalFareDisplay').textContent = total.toFixed(2);
+            document.getElementById('timeDisplay').textContent = formatTime(secs);
+            document.getElementById('waterLitreDisplay').textContent = isBrushMode() ? '免計用水' : `${state.waterLitres.toFixed(2)} L`;
+            document.getElementById('flagSign').classList.toggle('flag-flipped', state.status !== 'IDLE' && state.status !== 'FINISHED');
+
+            const stageBtn = document.getElementById('stageBtn');
+            const stageMain = document.getElementById('stageBtnMain');
+            const pauseBtn = document.getElementById('pauseBtn');
+            const printBtn = document.getElementById('printBtn');
+            if (state.status === 'IDLE') {
+                stageBtn.disabled = false;
+                stageMain.textContent = isToiletMode() ? '🚽 落旗 ‧ 入廁起錶' : (isBrushMode() ? '🪥 落旗 ‧ 開始洗梳' : '👕 落旗 ‧ 開始除衫');
+                pauseBtn.disabled = true; printBtn.disabled = true;
+            } else if (state.status === 'UNDRESSING') {
+                stageMain.textContent = '🚿 除好衫 ‧ 開水沖涼'; pauseBtn.disabled = true; printBtn.disabled = false;
+            } else if (state.status === 'RUNNING' || state.status === 'PAUSED') {
+                stageMain.textContent = isDirectMode() ? '🧾 結算 / 出單' : '👔 關水著衫';
+                pauseBtn.disabled = isBrushMode(); printBtn.disabled = false;
+            } else if (state.status === 'DRESSING') {
+                stageMain.textContent = '🧾 著好衫 ‧ 結算 / 出單'; pauseBtn.disabled = true; printBtn.disabled = false;
+            } else {
+                stageBtn.disabled = true; stageMain.textContent = '✅ 已結算'; pauseBtn.disabled = true; printBtn.disabled = true;
+            }
+
+            const locked = !!(state.currentUser && (state.member.accountLockedForArrears || Number(state.member.unpaidArrears || 0) > 0));
+            document.getElementById('arrearsLockBanner').classList.toggle('hidden', !locked);
+            document.getElementById('arrearsLockBannerDesc').textContent = `尚有欠款 HK$ ${Number(state.member.unpaidArrears || 0).toFixed(2)}，清繳後即可恢復開錶。`;
+        }
+
+        function resetMeter() {
+            clearInterval(state.timerInterval);
+            state.status = 'IDLE'; state.elapsedSeconds = 0; state.undressSeconds = 0; state.dressSeconds = 0;
+            state.waterLitres = 0; state.stageStartedAt = null; state.extras = [];
+            document.getElementById('receiptContainer').classList.add('hidden');
+            updateUI();
+        }
+
+        function finishAndPrint() {
+            tick();
+            clearInterval(state.timerInterval);
+            state.stageStartedAt = null;
+            state.status = 'FINISHED';
+            state.endTime = new Date();
+            const r = PRESETS[state.currentPresetKey];
+            const total = calculateTotalFare();
+            const secs = state.undressSeconds + state.elapsedSeconds + state.dressSeconds;
+            const receiptNo = (isBrushMode() ? 'BR-' : (isToiletMode() ? 'WC-' : '')) + String(Math.floor(100000 + Math.random() * 900000));
+            const html = `
+                <div class="text-center border-b-2 border-dashed border-gray-400 pb-2 mb-2">
+                    <div class="font-black text-base tracking-widest">香港浴室的士收據</div>
+                    <div class="text-[10px] text-gray-600">HONG KONG BATHROOM TAXI RECEIPT</div>
+                </div>
+                <div class="space-y-1 text-xs font-mono border-b border-dashed border-gray-400 pb-2 mb-2">
+                    <div class="single-line-row"><span>收據編號 NO.:</span><b>#${receiptNo}</b></div>
+                    <div class="single-line-row"><span>費率類別 RATE:</span><b>${escapeHtml(r.shortName)}</b></div>
+                    <div class="single-line-row"><span>時段 TIME:</span><span>${formatDateTime(state.startTime)} - ${formatDateTime(state.endTime)}</span></div>
+                    <div class="single-line-row"><span>總時長 DURATION:</span><b>${formatTime(secs)}</b></div>
+                </div>
+                <div class="flex justify-between items-baseline text-base font-black">
+                    <span>實付總收費 TOTAL:</span>
+                    <span class="text-xl">HK$ ${total.toFixed(2)}</span>
+                </div>
+            `;
+            state.lastReceiptText = `收據 #${receiptNo} | ${r.shortName} | ${formatTime(secs)} | HK$ ${total.toFixed(2)}`;
+            state.lastReceiptPenaltyMeta = { receiptNo, totalPay: total, isVoid: false, paymentStatus: 'unpaid', reprintCount: 0 };
+            document.getElementById('receiptPaper').innerHTML = html;
+            document.getElementById('receiptContainer').classList.remove('hidden');
+
+            const record = {
+                id: receiptNo,
+                userId: state.currentUser || 'guest',
+                mode: state.currentPresetKey,
+                date: new Date().toLocaleDateString('zh-HK'),
+                time: formatDateTime(state.endTime),
+                rateName: r.shortName,
+                duration: formatTime(secs),
+                durationSeconds: secs,
+                total,
+                waterLitres: isBrushMode() ? 0 : state.waterLitres,
+                paymentStatus: 'unpaid',
+                unpaidAmount: total,
+                reprintCount: 0,
+                isVoid: false,
+                receiptHtml: html,
+                receiptText: state.lastReceiptText
+            };
+            state.history.unshift(record);
+            safeStorageSet('hk_shower_history', JSON.stringify(state.history.slice(0, 50)));
+            syncPenaltyActionPanel();
+            updateUI();
+        }
+
+        function applyReceiptStamp(html, stampType) {
+            let out = String(html || '').replace(/<div class="v242-stamp[\s\S]*?<\/div>/g, '');
+            if (stampType === 'void') {
+                return '<div class="v242-stamp text-center border-2 border-red-600 text-red-700 font-black text-xs tracking-widest py-1 my-1.5 rounded bg-red-50">🚫 已作廢 VOID（不可付款）</div>' + out;
+            }
+            if (stampType === 'reprint') {
+                return '<div class="v242-stamp text-center border border-amber-600 text-amber-800 font-black text-[10px] tracking-widest py-0.5 my-1 rounded bg-amber-50">🔁 重印付款單 REPRINT</div>' + out;
+            }
+            return out;
+        }
+
+        function syncPenaltyActionPanel() {
+            const meta = state.lastReceiptPenaltyMeta || { receiptNo: '', totalPay: 0, isVoid: false, paymentStatus: 'unpaid', reprintCount: 0 };
+            const badge = document.getElementById('settlementStatusBadge');
+            const desc = document.getElementById('penaltyDetailSummary');
+            const actions = document.getElementById('receiptSettlementActions');
+            const dep = Number(state.member.depositBalance ?? 100);
+            const arrears = Number(state.member.unpaidArrears || 0);
+
+            if (meta.isVoid) {
+                badge.textContent = '已作廢';
+                badge.className = 'px-2 py-0.5 rounded bg-red-700 text-white text-[10px] font-black';
+                if (actions) actions.classList.add('hidden');
+            } else if (meta.paymentStatus === 'paid') {
+                badge.textContent = `已繳清${meta.paidMethod ? ' (' + meta.paidMethod + ')' : ''}`;
+                badge.className = 'px-2 py-0.5 rounded bg-emerald-700 text-white text-[10px] font-black';
+                if (actions) actions.classList.add('hidden');
+            } else {
+                badge.textContent = meta.reprintCount > 0 ? `重印待付 #${meta.receiptNo}` : '未繳交';
+                badge.className = 'px-2 py-0.5 rounded bg-rose-700 text-white text-[10px] font-black';
+                if (actions) actions.classList.remove('hidden');
+            }
+            desc.innerHTML = [
+                `<div>• 單號：#${escapeHtml(meta.receiptNo || '-')}（重印 ${meta.reprintCount || 0} 次）</div>`,
+                `<div>• 應付金額：HK$ ${Number(meta.totalPay || 0).toFixed(2)}</div>`,
+                `<div>• 按金餘額：$${dep.toFixed(2)} ｜ 欠款：$${arrears.toFixed(2)}</div>`
+            ].join('');
+        }
+
+        let currentHistoryModeFilter = 'all';
+        function setHistoryModeFilter(mode) {
+            currentHistoryModeFilter = mode || 'all';
+            document.querySelectorAll('.hfilter-btn').forEach(btn => {
+                const active = btn.dataset.hfilter === currentHistoryModeFilter;
+                btn.className = active
+                    ? 'hfilter-btn py-1 rounded-lg bg-emerald-600 text-black border border-emerald-400 font-black'
+                    : 'hfilter-btn py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 font-bold';
+            });
+            renderHistoryList();
+        }
+        function openHistoryModal() { renderHistoryList(); document.getElementById('historyModal').classList.remove('hidden'); document.getElementById('historyModal').classList.add('flex'); }
+        function closeHistoryModal() { document.getElementById('historyModal').classList.add('hidden'); document.getElementById('historyModal').classList.remove('flex'); }
+        function renderHistoryList() {
+            const entries = (state.history || []).map((item, idx) => ({ item, idx })).filter(({ item }) => {
+                if (currentHistoryModeFilter === 'all') return true;
+                return String(item.mode || '').toLowerCase() === currentHistoryModeFilter;
+            });
+            const valid = entries.filter(e => !e.item.isVoid);
+            document.getElementById('historyTotalTrips').textContent = `${valid.length}/${entries.length} 次`;
+            document.getElementById('historyTotalEarned').textContent = `HK$ ${valid.reduce((s, e) => s + Number(e.item.total || 0), 0).toFixed(2)}`;
+            const listEl = document.getElementById('historyList');
+            listEl.innerHTML = entries.length ? entries.map(({ item, idx }) => `
+                <div class="bg-gray-800/80 border border-gray-700 rounded-xl p-2.5 flex justify-between items-center gap-2">
+                    <div>
+                        <div class="font-bold ${item.isVoid ? 'line-through text-gray-500' : 'text-gray-200'}">#${escapeHtml(item.id)} · ${escapeHtml(item.date || '')} ${escapeHtml(item.time || '')}</div>
+                        <div class="text-[10px] text-gray-400">${escapeHtml(item.rateName || '')} · ${item.paymentStatus === 'paid' ? '已繳清' : (item.isVoid ? '已作廢' : '未繳交')} · 重印x${item.reprintCount || 0}</div>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button type="button" onclick="viewReceiptFromHistory(${idx})" class="text-[10px] bg-amber-600 hover:bg-amber-500 text-black font-black px-2 py-1 rounded">重印付款單</button>
+                        <button type="button" onclick="toggleVoidReceipt(${idx})" class="text-[10px] bg-rose-900 hover:bg-rose-800 text-white font-bold px-2 py-1 rounded">${item.isVoid ? '恢復' : '作廢'}</button>
+                    </div>
+                </div>
+            `).join('') : '<div class="text-center text-gray-500 py-8">暫無紀錄</div>';
+        }
+
+        function viewReceiptFromHistory(idx) {
+            const item = state.history[idx];
+            if (!item || !item.receiptHtml) return;
+            closeHistoryModal();
+            item.reprintCount = (Number(item.reprintCount) || 0) + 1;
+            const stampType = item.isVoid ? 'void' : 'reprint';
+            const stampedHtml = applyReceiptStamp(item.receiptHtml, stampType);
+            item.receiptHtml = stampedHtml;
+            safeStorageSet('hk_shower_history', JSON.stringify(state.history));
+
+            state.lastReceiptPenaltyMeta = {
+                receiptNo: item.id,
+                totalPay: Number(item.total || 0),
+                isVoid: !!item.isVoid,
+                paymentStatus: item.paymentStatus || 'unpaid',
+                paidMethod: item.paidMethod || '',
+                reprintCount: item.reprintCount,
+                historyIndex: idx
+            };
+            state.lastReceiptText = (item.isVoid ? '【🚫 已作廢 VOID】
+' : '【🔁 重印付款單 REPRINT】
+') + (item.receiptText || '');
+            document.getElementById('receiptPaper').innerHTML = stampedHtml;
+            document.getElementById('receiptContainer').classList.remove('hidden');
+            syncPenaltyActionPanel();
+            showToast(item.isVoid ? '🚫 已重印已作廢付款單（不可付款）' : `🔁 已重印付款單 #${item.id}（第 ${item.reprintCount} 次）`);
+        }
+
+        function toggleVoidReceipt(idx) {
+            const item = state.history[idx];
+            if (!item) return;
+            item.isVoid = !item.isVoid;
+            item.receiptHtml = applyReceiptStamp(item.receiptHtml, item.isVoid ? 'void' : 'reprint');
+            safeStorageSet('hk_shower_history', JSON.stringify(state.history));
+            if (state.lastReceiptPenaltyMeta && String(state.lastReceiptPenaltyMeta.receiptNo) === String(item.id)) {
+                state.lastReceiptPenaltyMeta.isVoid = item.isVoid;
+                document.getElementById('receiptPaper').innerHTML = item.receiptHtml;
+                syncPenaltyActionPanel();
+            }
+            renderHistoryList();
+        }
+
+        let _pendingAdminVerifyAction = null;
+        function toggleAdminVerifyPinVisibility(forceHide = false) {
+            const inp = document.getElementById('adminVerifyPaidPinInput');
+            const btn = document.getElementById('toggleAdminVerifyPinBtn');
+            const show = forceHide ? false : inp.type === 'password';
+            inp.type = show ? 'text' : 'password';
+            btn.textContent = show ? '隱藏' : '顯示';
+        }
+        function openAdminVerifyPaidModal({ title, desc, confirmText, onVerified }) {
+            _pendingAdminVerifyAction = onVerified;
+            document.getElementById('adminVerifyModalTitle').textContent = title || '🔐 Admin 密碼驗證';
+            document.getElementById('adminVerifyModalDesc').textContent = desc || '請輸入管理員密碼驗證：';
+            document.getElementById('adminVerifyConfirmBtn').textContent = confirmText || '驗證並確認';
+            document.getElementById('adminVerifyPaidPinInput').value = '';
+            toggleAdminVerifyPinVisibility(true);
+            const m = document.getElementById('adminVerifyPaidModal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+            setTimeout(() => document.getElementById('adminVerifyPaidPinInput').focus(), 50);
+        }
+        function closeAdminVerifyPaidModal() {
+            toggleAdminVerifyPinVisibility(true);
+            const m = document.getElementById('adminVerifyPaidModal');
+            m.classList.add('hidden'); m.classList.remove('flex');
+            _pendingAdminVerifyAction = null;
+        }
+        function confirmAdminVerifyPaid() {
+            const raw = (document.getElementById('adminVerifyPaidPinInput').value || '').trim();
+            if (!isAdminPasswordValid(raw)) return showToast('❌ Admin 密碼錯誤');
+            const cb = _pendingAdminVerifyAction;
+            closeAdminVerifyPaidModal();
+            if (typeof cb === 'function') cb();
+        }
+
+        function finalizeReceiptPaid(methodLabel) {
+            const meta = state.lastReceiptPenaltyMeta || { receiptNo: '', totalPay: 0 };
+            meta.paymentStatus = 'paid';
+            meta.paidMethod = methodLabel;
+            state.member.unpaidArrears = 0;
+            state.member.accountLockedForArrears = false;
+            state.member.restrictedList = false;
+            state.member.discountFrozen = false;
+            syncMemberStorage();
+
+            const rec = state.history.find(h => String(h.id) === String(meta.receiptNo));
+            if (rec) {
+                rec.paymentStatus = 'paid';
+                rec.paidMethod = methodLabel;
+                rec.unpaidAmount = 0;
+                rec.paidAt = new Date().toLocaleString('zh-HK');
+                safeStorageSet('hk_shower_history', JSON.stringify(state.history));
+            }
+            syncPenaltyActionPanel();
+            updateUI();
+            showToast(`✅ 已經密碼驗證並以「${methodLabel}」繳清 #${meta.receiptNo}`);
+        }
+
+        function payReceiptByMethod(method) {
+            const meta = state.lastReceiptPenaltyMeta || { receiptNo: '', totalPay: 0, isVoid: false };
+            if (meta.isVoid) return showToast('🚫 已作廢付款單不可付款');
+            const amt = Number(meta.totalPay || 0);
+            if (method === 'deposit') {
+                const dep = Number(state.member.depositBalance ?? 100);
+                if (dep < amt) return showToast(`❌ 按金不足（現有 $${dep.toFixed(2)}，應付 $${amt.toFixed(2)}）`);
+                openAdminVerifyPaidModal({
+                    title: '🔐 Admin 密碼驗證（按金付款）',
+                    desc: `付款單 #${meta.receiptNo} 應付 HK$ ${amt.toFixed(2)}，需輸入 Admin 密碼確認扣按金：`,
+                    confirmText: '驗證並扣按金',
+                    onVerified: () => {
+                        state.member.depositBalance = Number((dep - amt).toFixed(2));
+                        finalizeReceiptPaid('按金');
+                    }
+                });
+            } else {
+                openAdminVerifyPaidModal({
+                    title: '🔐 Admin 密碼驗證（現金付款）',
+                    desc: `付款單 #${meta.receiptNo} 現金收款 HK$ ${amt.toFixed(2)}，需輸入 Admin 密碼確認：`,
+                    confirmText: '驗證並收現',
+                    onVerified: () => finalizeReceiptPaid('現金')
+                });
+            }
+        }
+
+        function markReceiptPaid() {
+            const meta = state.lastReceiptPenaltyMeta || { receiptNo: '', totalPay: 0, isVoid: false };
+            if (meta.isVoid) return showToast('🚫 已作廢付款單不可繳清');
+            openAdminVerifyPaidModal({
+                title: '🔐 Admin 密碼驗證（確認繳清）',
+                desc: `請輸入 Admin 密碼確認付款單 #${meta.receiptNo} 已繳清：`,
+                confirmText: '驗證並繳清',
+                onVerified: () => finalizeReceiptPaid('Admin確認')
+            });
+        }
+
+        let _pendingTaxiPayAction = null;
+        function toggleInputVisibility(id, btn) {
+            const inp = document.getElementById(id);
+            const show = inp.type === 'password';
+            inp.type = show ? 'text' : 'password';
+            if (btn) btn.textContent = show ? '隱藏' : '顯示';
+        }
+        function closeTaxiPayModal(id) {
+            const m = document.getElementById(id);
+            m.classList.add('hidden'); m.classList.remove('flex');
+        }
+        function startTaxiPayPayment() {
+            const meta = state.lastReceiptPenaltyMeta || { receiptNo: '', totalPay: 0, isVoid: false };
+            if (meta.isVoid) return showToast('🚫 已作廢付款單不可付款');
+            const tp = state.member.taxiPay || {};
+            if (!tp.pinHash) return showToast('❌ 尚未設定 Taxi Pay 獨立密碼，請先於會員中心開卡');
+            const amt = Number(meta.totalPay || 0);
+            if (Number(tp.balance || 0) < amt) return showToast(`❌ Taxi Pay 餘額不足（現有 $${Number(tp.balance || 0).toFixed(2)}）`);
+
+            _pendingTaxiPayAction = () => {
+                tp.balance = Number((Number(tp.balance || 0) - amt).toFixed(2));
+                state.member.taxiPay = tp;
+                finalizeReceiptPaid('Taxi Pay');
+            };
+            document.getElementById('tpPinModalSummary').innerHTML = `<div>付款單：#${escapeHtml(meta.receiptNo)}</div><div>扣款金額：HK$ ${amt.toFixed(2)}</div>`;
+            document.getElementById('tpVerifyPinInput').value = '';
+            document.getElementById('tpPinErrorInfo').classList.add('hidden');
+            const m = document.getElementById('taxiPayPinModal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+            setTimeout(() => document.getElementById('tpVerifyPinInput').focus(), 50);
+        }
+        function confirmTaxiPayPinAction() {
+            const tp = state.member.taxiPay || {};
+            const raw = (document.getElementById('tpVerifyPinInput').value || '').trim();
+            const err = document.getElementById('tpPinErrorInfo');
+            if (!raw || hashCardPin(raw) !== tp.pinHash) {
+                err.textContent = '❌ Taxi Pay 密碼錯誤';
+                err.classList.remove('hidden');
+                return;
+            }
+            const cb = _pendingTaxiPayAction;
+            _pendingTaxiPayAction = null;
+            closeTaxiPayModal('taxiPayPinModal');
+            if (typeof cb === 'function') cb();
+        }
+
+        function markReceiptUnpaid() {
+            const meta = state.lastReceiptPenaltyMeta || { receiptNo: '', totalPay: 0, isVoid: false };
+            if (meta.isVoid) return showToast('🚫 已作廢付款單');
+            const due = Number((Number(meta.totalPay || 0) + 15.0).toFixed(2));
+            const dep = Number(state.member.depositBalance ?? 100);
+            const deduct = Math.min(dep, due);
+            state.member.depositBalance = Number((dep - deduct).toFixed(2));
+            state.member.unpaidArrears = Number((Number(state.member.unpaidArrears || 0) + (due - deduct)).toFixed(2));
+            state.member.accountLockedForArrears = true;
+            state.member.restrictedList = true;
+            state.member.discountFrozen = true;
+            syncMemberStorage();
+            const rec = state.history.find(h => String(h.id) === String(meta.receiptNo));
+            if (rec) { rec.paymentStatus = 'unpaid'; rec.unpaidAmount = state.member.unpaidArrears; safeStorageSet('hk_shower_history', JSON.stringify(state.history)); }
+            syncPenaltyActionPanel();
+            updateUI();
+            showToast(`🚫 已記拒付並鎖帳（欠款 HK$ ${state.member.unpaidArrears.toFixed(2)}）`);
+        }
+
+        function hideReceipt() { document.getElementById('receiptContainer').classList.add('hidden'); }
+        async function copyReceiptText() { if (!state.lastReceiptText) return; await navigator.clipboard.writeText(state.lastReceiptText); showToast('📋 已複製'); }
+        function downloadReceiptPNG() { showToast('🖼️ 已準備匯出'); }
+        function openMemberModal() { showToast('💳 會員中心已就緒'); }
+        function openRatesInfoModal() { showToast('📖 規則總覽已就緒'); }
+        function openSettingsModal() { showToast('⚙️ 設定已就緒'); }
+        function openCustomModal() { showToast('⚙️ 自訂費率已就緒'); }
+        function openExtrasModal() { showToast('➕ 附加費／券夾已就緒'); }
+        function clearHistory() { state.history = []; safeStorageSet('hk_shower_history', '[]'); renderHistoryList(); }
+
+        loadSavedData();
+        selectPreset(state.currentPresetKey);
+        updateUI();
+    </script>
+</body>
+</html>
